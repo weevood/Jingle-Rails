@@ -166,3 +166,13 @@ cd ~/Jingle-Rails
 Sur un terminal SSH interactif, le programme allume les phares et lance le moteur à la puissance configurée (actuellement 40 %, sens -1). Placer le train à proximité d'un repère, puis appuyer sur **Entrée** lorsqu'il revient à ce repère : le chronomètre monotone affiche le temps écoulé depuis l'accusé d'envoi de la commande moteur. La fermeture de session effectue ensuite un arrêt moteur et extinction des phares (les quelques millisecondes du stop BLE ne sont pas comptées dans le chronomètre). Arrêt de sécurité automatique au plus tard à `min(120 s, max_trip_seconds)` sans action. Le test de calibration n'applique **pas** de rampe ; la durée obtenue n'est qu'une référence pour les trajets avec accélération et décélération.
 
 CTRL+C provoque le nettoyage du moteur via le bloc `finally` sous réserve que le BLE soit disponible. En cas de problème, utiliser le bouton physique du hub.
+
+### Recherche active du hub BLE au démarrage (5 décembre 2026)
+
+Un lancement du service `jingle-rails.service` à 08:56 a produit `BleakDeviceNotFoundError`. Auparavant, `run` essayait directement de se connecter via une adresse Bluetooth, puis recommençait 8 s après échec, sans recherche BLE explicite.
+
+Dorénavant, avant chaque connexion dans `run`, `BleakScanner.find_device_by_address(hub_address, timeout=8)` effectue une recherche Bluetooth active. Si le hub est absent, un avertissement concis est journalisé, puis une nouvelle recherche est tentée après 8 s ; s'il est visible, son objet `BLEDevice` est passé à BleakClient, pour ne pas devoir refaire une découverte implicite. Une perte de connexion en cours de fonctionnement entraîne la même tentative de reconnexion, sans double instance.
+
+**Limite matérielle :** un hub LEGO 88009 éteint ne peut pas être réveillé par cette procédure ; il faut le mettre sous tension manuellement au démarrage après une extinction prolongée.
+
+Après un `git pull`, il faut **redémarrer** le service pour charger le nouveau code : `sudo systemctl restart jingle-rails.service`. Surveiller via `journalctl -u jingle-rails.service -f`. Les tests Python restent à valider sur le Raspberry.
