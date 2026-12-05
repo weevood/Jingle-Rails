@@ -158,6 +158,12 @@ async def scan():
             print(f"{device.name or 'Hub'} : {device.address}")
 
 
+async def discover_hub(address, *, timeout=8):
+    """Scan explicitly for the configured hub, returning its Bleak BLEDevice."""
+    from bleak import BleakScanner
+    return await BleakScanner.find_device_by_address(address, timeout=timeout)
+
+
 @asynccontextmanager
 async def hub_connection(address):
     """Release BlueZ even if its D-Bus socket closes during disconnect."""
@@ -208,7 +214,14 @@ async def serve(mode, address, config, seconds, hour, minutes=15):
         train = None
         cleaned = False
         try:
-            async with hub_connection(address) as client:
+            target = address
+            if mode == "run":
+                target = await discover_hub(address)
+                if target is None:
+                    LOG.warning("Hub LEGO introuvable : nouvelle recherche dans 8 s (allumer le hub si nécessaire)")
+                    await asyncio.sleep(8)
+                    continue
+            async with hub_connection(target) as client:
                 train = Train(client, config)
                 LOG.info("Hub connecté (%s)", mode)
                 if mode not in ("lights-test", "ble-hold", "idle-test"):
@@ -287,8 +300,12 @@ async def serve(mode, address, config, seconds, hour, minutes=15):
                 raise ConnectionError("Hub déconnecté")
         except asyncio.CancelledError:
             raise
-        except Exception:
-            LOG.exception("Connexion ou événement interrompu")
+        except Exception as exc:
+            from bleak.exc import BleakDeviceNotFoundError
+            if mode == "run" and isinstance(exc, BleakDeviceNotFoundError):
+                LOG.warning("Hub LEGO non détecté ; nouvelle tentative de recherche Bluetooth (%s)", type(exc).__name__)
+            else:
+                LOG.exception("Connexion ou événement interrompu")
             if mode != "run":
                 raise
         finally:
