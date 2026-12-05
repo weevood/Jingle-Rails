@@ -24,7 +24,12 @@ def test_ble_packet():
 
 def test_brightness():
     c = Settings()
+    assert idle_brightness(datetime(2026, 12, 1, 6, 59), c) == 0
+    assert idle_brightness(datetime(2026, 12, 1, 7, 0), c) == 30
+    assert idle_brightness(datetime(2026, 12, 1, 12, 0), c) == 30
     assert idle_brightness(datetime(2026, 12, 1, 17), c) == 30
+    assert idle_brightness(datetime(2026, 12, 1, 21, 59), c) == 30
+    assert idle_brightness(datetime(2026, 12, 1, 8), Settings(evening_start=20)) == 30
     assert idle_brightness(datetime(2026, 12, 1, 22), c) == 0
 
 def test_safety():
