@@ -176,3 +176,9 @@ Dorénavant, avant chaque connexion dans `run`, `BleakScanner.find_device_by_add
 **Limite matérielle :** un hub LEGO 88009 éteint ne peut pas être réveillé par cette procédure ; il faut le mettre sous tension manuellement au démarrage après une extinction prolongée.
 
 Après un `git pull`, il faut **redémarrer** le service pour charger le nouveau code : `sudo systemctl restart jingle-rails.service`. Surveiller via `journalctl -u jingle-rails.service -f`. Les tests Python restent à valider sur le Raspberry.
+
+### Éclairage de veille — correction du 5 décembre 2026
+
+Décision : les phares doivent être à **30 % de 07:00 inclus à 22:00 exclus**, et à 100 % pendant chaque animation. Ils restent éteints au repos en dehors de cette plage. La logique `idle_brightness()` suit désormais `start_hour` et `end_hour`, et n'utilise plus le vieux paramètre `evening_start` (la lecture de ce paramètre est conservée pour rétrocompatibilité avec les configurations locales). La dernière animation démarrant à 22:00 peut continuer après 22:00 avec les phares allumés ; ceux-ci s'éteignent à la fin de l'animation.
+
+Après `git pull`, redémarrer `jingle-rails.service` pour charger le code, car les services Python déjà lancés ne se mettent pas à jour seuls.
