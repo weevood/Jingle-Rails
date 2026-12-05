@@ -154,3 +154,36 @@ def test_lap_calibration_enter(monkeypatch):
     finally:
         os.close(reader)
         os.close(writer)
+
+
+
+def test_discover_hub_returns_device_or_none(monkeypatch):
+    import bleak
+    from jingle_rails.__main__ import discover_hub
+
+    calls = []
+
+    class Scanner:
+        @staticmethod
+        async def find_device_by_address(address, timeout):
+            calls.append((address, timeout))
+            return None
+
+    monkeypatch.setattr(bleak, "BleakScanner", Scanner)
+    assert asyncio.run(discover_hub("test-address", timeout=3)) is None
+    assert calls == [("test-address", 3)]
+
+
+def test_discover_hub_uses_found_device(monkeypatch):
+    import bleak
+    from jingle_rails.__main__ import discover_hub
+
+    device = object()
+
+    class Scanner:
+        @staticmethod
+        async def find_device_by_address(address, timeout):
+            return device
+
+    monkeypatch.setattr(bleak, "BleakScanner", Scanner)
+    assert asyncio.run(discover_hub("test-address")) is device
