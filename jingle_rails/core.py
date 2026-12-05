@@ -57,7 +57,7 @@ def scheduled_event(now: datetime, config: Settings) -> Optional[str]:
     return None
 
 def idle_brightness(now: datetime, config: Settings) -> int:
-    return config.idle_evening_brightness if config.evening_start <= now.hour < config.end_hour else 0
+    return config.idle_evening_brightness if config.start_hour <= now.hour < config.end_hour else 0
 
 def trip_duration(laps: int, config: Settings) -> float:
     duration = laps * config.seconds_per_lap
