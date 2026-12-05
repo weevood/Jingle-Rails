@@ -13,8 +13,7 @@ keepalive_seconds = 60     # demande l'état batterie, connexion BLE maintenue a
 [schedule]
 start_hour = 7
 end_hour = 22              # dernier départ à 22:00; dernier :30 à 21:30
-evening_start = 17
-idle_evening_brightness = 30
+idle_evening_brightness = 30  # phares allumés au repos de 07h à 22h
 
 [audio]
 music_enabled = true
