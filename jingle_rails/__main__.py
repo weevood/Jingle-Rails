@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 import tomllib
 
-from .audio import Music
+from .audio import Music, SonosMusic
 from .core import CHARACTERISTIC, Settings, battery_request, idle_brightness, laps_at_hour, packet, scheduled_event, trip_duration
 
 LOG = logging.getLogger("jingle_rails")
@@ -54,6 +54,9 @@ def load_config(path: Path):
         keepalive_seconds=int(train.get("keepalive_seconds", 60)),
         music_enabled=bool(audio.get("music_enabled", True)),
         music_volume=float(audio.get("music_volume", .35)),
+        music_provider=str(audio.get("music_provider", "local")),
+        sonos_speaker=str(audio.get("sonos_speaker", "Living Room")),
+        spotify_url=str(audio.get("spotify_url", "https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d")),
     )
     config.validate()
     return data.get("train", {}).get("hub_address", ""), config
@@ -62,7 +65,8 @@ def load_config(path: Path):
 class Train:
     def __init__(self, client, config):
         self.client, self.config = client, config
-        self.music = Music(config.music_enabled, config.music_volume)
+        self.music = (SonosMusic(config.music_enabled, config.music_volume, config.sonos_speaker, config.spotify_url)
+                      if config.music_provider == "sonos" else Music(config.music_enabled, config.music_volume))
 
     async def output(self, port, power):
         # Wait for a GATT acknowledgement, distinct from LEGO command feedback.
@@ -334,7 +338,8 @@ def main():
     address, config = load_config(args.config)
     if args.mode == "music-test":
         async def test_music():
-            music = Music(config.music_enabled, config.music_volume)
+            music = (SonosMusic(config.music_enabled, config.music_volume, config.sonos_speaker, config.spotify_url)
+                     if config.music_provider == "sonos" else Music(config.music_enabled, config.music_volume))
             try:
                 await music.start()
                 await asyncio.sleep(5)
