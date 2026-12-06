@@ -182,3 +182,24 @@ Après un `git pull`, il faut **redémarrer** le service pour charger le nouveau
 Décision : les phares doivent être à **30 % de 07:00 inclus à 22:00 exclus**, et à 100 % pendant chaque animation. Ils restent éteints au repos en dehors de cette plage. La logique `idle_brightness()` suit désormais `start_hour` et `end_hour`, et n'utilise plus le vieux paramètre `evening_start` (la lecture de ce paramètre est conservée pour rétrocompatibilité avec les configurations locales). La dernière animation démarrant à 22:00 peut continuer après 22:00 avec les phares allumés ; ceux-ci s'éteignent à la fin de l'animation.
 
 Après `git pull`, redémarrer `jingle-rails.service` pour charger le code, car les services Python déjà lancés ne se mettent pas à jour seuls.
+
+### Sonos / Spotify : musique optionnelle et indépendante (6 décembre 2026)
+
+Choix : **Sonos `Living Room`**, morceau Spotify **The Polar Express – Tom Hanks**, identifiant public `https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d`. Le but est d'éviter une dépendance à Home Assistant, à une API Spotify OAuth dans Jingle Rails ou à un service local supplémentaire.
+
+La bibliothèque Python **SoCo** utilise directement l'API réseau locale Sonos (UPnP) et son plugin **ShareLink** pour ajouter l'URI Spotify à la file d'attente puis lancer la lecture. Le Sonos doit être coordinateur de groupe, visible du Raspberry sur le réseau local, et avoir Spotify configuré dans l'application Sonos. SoCo signale que certaines intégrations musicales (dont Spotify) peuvent rencontrer des problèmes d'authentification selon les versions ; le pilotage réel doit donc être testé. Le service Spotify lui-même et Internet restent nécessaires pour obtenir la musique.
+
+Paramètres `[audio]` de `config.local.toml` :
+```toml
+music_enabled = true
+music_provider = "sonos"
+sonos_speaker = "Living Room"
+spotify_url = "https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d"
+music_volume = 0.20
+```
+
+Installation sur le Raspberry : `.venv/bin/python -m pip install -r requirements-dev.txt`. Vérification préalable : arrêter `jingle-rails.service`, puis exécuter `.venv/bin/python -m jingle_rails music-test` (lecture de 5 s sans commande moteur). Ne redémarrer `jingle-rails.service` qu'après validation de la diffusion.
+
+Le démarrage de la musique est asynchrone et ne retarde pas les commandes BLE du train ; toute erreur Sonos est journalisée et n'empêche pas le voyage. À la fin du trajet, la musique s'arrête et le volume précédent est restauré. L'utilisation de la file d'attente Sonos ajoute une entrée à chaque scénario ; **il reste à améliorer le nettoyage de la file et à vérifier les comportements en lecture préexistante** avant une exploitation permanente.
+
+Sources : [SoCo](https://github.com/SoCo/SoCo) et [ShareLinkPlugin](https://soco.readthedocs.io/en/stable/api/soco.plugins.sharelink.html). Le Raspberry n'envoie jamais de son à diffuser, seulement des commandes de lecture : le Sonos lit Spotify directement.
