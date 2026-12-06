@@ -112,3 +112,26 @@ python3 -m venv .venv
 Les explications du protocole BLE, du déploiement, des limites de sécurité et des décisions techniques sont dans [la documentation technique](docs/TECHNIQUE.md).
 
 *Projet personnel non affilié à LEGO.*
+
+### Spotify sur Sonos (optionnel)
+
+Le Raspberry peut jouer **The Polar Express – Tom Hanks** sur le Sonos **Living Room** à chaque animation, via **SoCo / API UPnP Sonos locale**, sans Home Assistant ni identification Spotify côté Raspberry. Le Sonos doit être accessible sur le même LAN et Spotify doit déjà y être associé. Le streaming Spotify dépend d'Internet et des services Spotify/Sonos.
+
+Dans `config.local.toml` (non versionné), sous `[audio]` :
+
+```toml
+music_enabled = true
+music_provider = "sonos"
+sonos_speaker = "Living Room"
+spotify_url = "https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d"
+music_volume = 0.20
+```
+
+Installer la dépendance puis tester **sans faire bouger le train** :
+
+```sh
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m jingle_rails music-test
+```
+
+Ce test diffuse la musique pendant 5 secondes et restaure ensuite le volume précédent. La lecture remplace ce qui était éventuellement déjà diffusé sur ce Sonos ; utiliser un speaker dédié ou faire le test lorsque la pièce est libre. Le lancement audio est non bloquant pour les commandes de moteur : si Sonos/Spotify échoue, l'animation du train continue. Après validation, redémarrer `jingle-rails.service`. L'option `music_enabled = false` désactive entièrement la diffusion.
