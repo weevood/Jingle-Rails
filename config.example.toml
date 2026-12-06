@@ -16,5 +16,8 @@ end_hour = 22              # dernier départ à 22:00; dernier :30 à 21:30
 idle_evening_brightness = 30  # phares allumés au repos de 07h à 22h
 
 [audio]
-music_enabled = true
-music_volume = 0.35        # entre 0 et 1
+music_enabled = false      # activer après essai music-test
+music_provider = "sonos"   # Sonos LAN/UPnP ; "local" pour aplay sur le Pi
+sonos_speaker = "Living Room"
+spotify_url = "https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d"
+music_volume = 0.20        # volume Sonos 0..1 (20 % recommandé au départ)
