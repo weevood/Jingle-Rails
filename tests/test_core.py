@@ -55,3 +55,11 @@ def test_ramp_settings():
         Settings(ramp_seconds=8, seconds_per_lap=15).validate()
     with pytest.raises(ValueError):
         Settings(ramp_seconds=0).validate()
+
+
+def test_sonos_music_settings():
+    Settings(music_provider="sonos", sonos_speaker="Living Room").validate()
+    with pytest.raises(ValueError):
+        Settings(music_provider="spotify-direct").validate()
+    with pytest.raises(ValueError):
+        Settings(music_provider="sonos", sonos_speaker=" ").validate()
