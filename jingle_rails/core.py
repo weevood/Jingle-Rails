@@ -21,6 +21,9 @@ class Settings:
     keepalive_seconds: int = 60
     music_enabled: bool = True
     music_volume: float = 0.35
+    music_provider: str = "local"
+    sonos_speaker: str = "Living Room"
+    spotify_url: str = "https://open.spotify.com/track/6tfE5Vi2GLIvB51NAWAw8d"
 
     def validate(self):
         if not 0 <= self.start_hour <= self.end_hour <= 23:
@@ -37,6 +40,10 @@ class Settings:
             raise ValueError("Ports A/B distincts requis")
         if not 0 <= self.idle_evening_brightness <= 100 or not 0 <= self.music_volume <= 1:
             raise ValueError("Luminosité/volume invalides")
+        if self.music_provider not in ("local", "sonos"):
+            raise ValueError("Fournisseur audio invalide")
+        if self.music_provider == "sonos" and (not self.sonos_speaker.strip() or not self.spotify_url.startswith("https://open.spotify.com/track/")):
+            raise ValueError("Configuration Sonos/Spotify invalide")
 
 def packet(port: int, power: int) -> bytes:
     if port not in (0, 1) or not -100 <= power <= 100:
